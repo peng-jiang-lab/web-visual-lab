@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Peng Jiang’s small experiments in browser graphics.">
+  <title>Web Visual Lab · Peng Jiang</title>
+  <style>
+    :root { color-scheme: dark; background: #0a1621; color: #edf3ef; font: 16px/1.55 system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { width: min(100% - 40px, 1230px); margin: auto; }
+    a { color: #a2e0d1; text-underline-offset: .25em; }
+    a:hover { color: #fff6d3; }
+    a:focus-visible { outline: 2px solid #ffe4a8; outline-offset: 5px; }
+    header { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 24px 0 18px; border-bottom: 1px solid #35465a; }
+    header strong { color: #edf3ef; font-weight: 650; }
+    .intro { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(13rem, .8fr); align-items: end; gap: 28px; margin: 30px 0 25px; }
+    h1 { margin: 0; font: 400 clamp(3.1rem, 8.1vw, 8rem)/.9 Georgia, serif; letter-spacing: -.065em; }
+    .intro p { margin: 0 0 .12em; max-width: 34ch; color: #c2d4dc; }
+    iframe { display: block; width: 100%; height: clamp(380px, 52vw, 635px); border: 1px solid #496576; border-radius: 5px; background: #0f2736; }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 17px 0 26px; color: #c2d4dc; font-size: .88rem; }
+    @media (max-width: 640px) {
+      body { width: calc(100% - 28px); }
+      header { padding-top: 16px; font-size: .9rem; }
+      .intro { grid-template-columns: 1fr; gap: 13px; margin: 24px 0 18px; }
+      .intro p { font-size: .95rem; }
+      iframe { height: clamp(365px, 68svh, 500px); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Web Visual Lab</strong>
+    <a href="https://github.com/peng-jiang-lab/web-visual-lab">Source on GitHub</a>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="experiment-title">
+      <h1 id="experiment-title">Tidal Contours</h1>
+      <p>Pull the lines of an imaginary seabed. Move your pointer over the map, or touch and drag to bend the contours.</p>
+    </section>
+    <iframe title="Tidal Contours interactive canvas" src="experiments/tidal-contours/index.html"></iframe>
+  </main>
+  <footer>
+    <span>Peng Jiang · Canvas 2D experiment</span>
+    <a href="experiments/tidal-contours/index.html">Open experiment on its own</a>
+  </footer>
+</body>
+</html>
