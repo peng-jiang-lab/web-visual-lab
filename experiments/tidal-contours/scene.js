@@ -6,8 +6,16 @@ const density = document.querySelector('#density');
 const densityValue = document.querySelector('#density-value');
 const reset = document.querySelector('#reset');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const isWatercolor = document.documentElement.dataset.edition === 'watercolor';
+const paperGrain = isWatercolor && ctx ? createPaperGrain(ctx) : null;
+const originalColors = {
+  teal: ['#88dac496', '#cefff1d9'],
+  blue: ['#91bafa61', '#bfd2f6a6'],
+  gold: ['#f7ca9489', '#ffe0b6d4'],
+};
 const pointer = { x: 0, y: 0, strength: 0 };
 const target = { x: 0, y: 0, strength: 0 };
+const marks = [];
 let width = 0;
 let height = 0;
 let pixelRatio = 1;
@@ -31,19 +39,16 @@ function rebuild() {
       const level = (index + 1) / levels;
       const points = Array.from({ length: 176 }, (_, vertex) =>
         contourPoint(field, level, vertex * Math.PI / 88));
-      return { points, color: field.color, major: index % 5 === 0 };
+      return { points, color: field.color, major: index % 5 === 0, wash: index % 4 === 2 };
     });
   });
   backdrop = ctx.createLinearGradient(0, height, width, 0);
-  backdrop.addColorStop(0, '#192c44');
-  backdrop.addColorStop(0.55, '#0d2839');
-  backdrop.addColorStop(1, '#203a48');
+  backdrop.addColorStop(0, isWatercolor ? '#e3d0ae' : '#192c44');
+  backdrop.addColorStop(0.55, isWatercolor ? '#f5ecd9' : '#0d2839');
+  backdrop.addColorStop(1, isWatercolor ? '#e8d6b6' : '#203a48');
 }
 
-function draw() {
-  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  ctx.fillStyle = backdrop;
-  ctx.fillRect(0, 0, width, height);
+function drawGrid() {
   ctx.beginPath();
   for (let x = 21; x < width; x += 42) {
     ctx.moveTo(x, 0);
@@ -56,29 +61,59 @@ function draw() {
   ctx.lineWidth = 1;
   ctx.strokeStyle = '#a7d7d71a';
   ctx.stroke();
+}
 
-  const colors = {
-    teal: ['#88dac496', '#cefff1d9'],
-    blue: ['#91bafa61', '#bfd2f6a6'],
-    gold: ['#f7ca9489', '#ffe0b6d4'],
-  };
+function traceContour(points) {
+  ctx.beginPath();
+  for (const [index, point] of points.entries()) {
+    const [x, y] = pointer.strength ? displacePoint(point, pointer) : point;
+    if (index === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawWash(now) {
+  ctx.globalCompositeOperation = 'multiply';
+  for (const { points, color, wash } of lines) {
+    if (!wash) continue;
+    traceContour(points);
+    ctx.fillStyle = watercolorPigments[color].fill;
+    ctx.globalAlpha = 0.105;
+    ctx.fill();
+    ctx.strokeStyle = watercolorPigments[color].fill;
+    ctx.lineWidth = 3.5;
+    ctx.globalAlpha = 0.07;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  paintWaterWake(ctx, marks, now);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function draw(now) {
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.fillStyle = backdrop;
+  ctx.fillRect(0, 0, width, height);
+  if (isWatercolor) drawWash(now);
+  else drawGrid();
   for (const { points, color, major } of lines) {
-    ctx.beginPath();
-    for (const [index, point] of points.entries()) {
-      const [x, y] = pointer.strength ? displacePoint(point, pointer) : point;
-      if (index === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.strokeStyle = colors[color][Number(major)];
+    traceContour(points);
+    const colors = isWatercolor ? watercolorPigments[color].line : originalColors[color];
+    ctx.strokeStyle = colors[Number(major)];
     ctx.lineWidth = major ? 1.25 : 0.7;
     ctx.stroke();
+  }
+
+  if (paperGrain) {
+    ctx.fillStyle = paperGrain;
+    ctx.fillRect(0, 0, width, height);
   }
 
   if (pointer.strength > 0.02) {
     ctx.beginPath();
     ctx.arc(pointer.x, pointer.y, 7 + pointer.strength * 5, 0, Math.PI * 2);
-    ctx.strokeStyle = '#ffe4a8';
+    ctx.strokeStyle = isWatercolor ? '#795441' : '#ffe4a8';
     ctx.lineWidth = 1;
     ctx.globalAlpha = pointer.strength;
     ctx.stroke();
@@ -95,8 +130,11 @@ function animate(now) {
   pointer.y += (target.y - pointer.y) * step;
   pointer.strength += (target.strength - pointer.strength) * step;
   if (Math.abs(target.strength - pointer.strength) < 0.008) pointer.strength = target.strength;
-  draw();
+  if (reducedMotion.matches) marks.length = 0;
+  while (marks.length && wetnessAt(now - marks[0].time) === 0) marks.shift();
+  draw(now);
   if (pointer.strength !== target.strength
+      || marks.length
       || (pointer.strength && Math.hypot(pointer.x - target.x, pointer.y - target.y) > 0.2)) {
     render();
   } else {
@@ -116,6 +154,7 @@ function resize() {
   pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
+  marks.length = 0;
   rebuild();
   render();
 }
@@ -125,6 +164,13 @@ function setPointer(x, y) {
   target.y = Math.max(0, Math.min(height, y));
   if (target.strength === 0) Object.assign(pointer, { x: target.x, y: target.y });
   target.strength = 1;
+  if (isWatercolor && !reducedMotion.matches) {
+    const last = marks.at(-1);
+    if (!last || Math.hypot(target.x - last.x, target.y - last.y) >= 22) {
+      if (marks.length === 12) marks.shift();
+      marks.push({ x: target.x, y: target.y, time: performance.now() });
+    }
+  }
   render();
 }
 
@@ -153,6 +199,7 @@ if (ctx) {
       const y = target.strength ? target.y : height / 2;
       setPointer(x + direction[0] * 28, y + direction[1] * 28);
     } else if (event.key === 'Escape') {
+      marks.length = 0;
       clearPointer();
     }
   });
@@ -163,6 +210,7 @@ if (ctx) {
   });
   reset.addEventListener('click', () => {
     density.value = '36';
+    marks.length = 0;
     rebuild();
     clearPointer();
   });

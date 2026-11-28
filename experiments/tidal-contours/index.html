@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tidal Contours</title>
+  <script>
+    if (new URLSearchParams(location.search).get('style') === 'watercolor') {
+      document.documentElement.dataset.edition = 'watercolor';
+    }
+  </script>
   <style>
     :root { color-scheme: dark; color: #edf3ef; background: #0f2736; font: 14px/1.4 system-ui, sans-serif; }
     * { box-sizing: border-box; }
@@ -18,8 +23,17 @@
     button:hover { background: #244150; }
     button:focus-visible, input:focus-visible { outline: 2px solid #ffe4a8; outline-offset: 3px; }
     #hint { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    :root[data-edition="watercolor"] { color-scheme: light; color: #30352c; background: #e8dac0; }
+    [data-edition="watercolor"] canvas { background: #eddfc6; }
+    [data-edition="watercolor"] .controls { background: #eadcc1; border-color: #a18c6c; }
+    [data-edition="watercolor"] input { accent-color: #46695b; }
+    [data-edition="watercolor"] output { color: #384f45; }
+    [data-edition="watercolor"] button { border-color: #8b795f; }
+    [data-edition="watercolor"] button:hover { background: #dfccaa; }
+    [data-edition="watercolor"] :focus-visible { outline-color: #795441; }
   </style>
   <script src="contours.js" defer></script>
+  <script src="watercolor.js" defer></script>
   <script src="scene.js" defer></script>
 </head>
 <body>

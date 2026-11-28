@@ -5,20 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Peng Jiang’s small experiments in browser graphics.">
   <title>Web Visual Lab · Peng Jiang</title>
+  <script>
+    if (new URLSearchParams(location.search).get('style') === 'watercolor') {
+      document.documentElement.dataset.edition = 'watercolor';
+    }
+  </script>
   <style>
-    :root { color-scheme: dark; background: #0a1621; color: #edf3ef; font: 16px/1.55 system-ui, sans-serif; }
+    :root {
+      color-scheme: dark; --page: #0a1621; --ink: #edf3ef; --muted: #c2d4dc;
+      --accent: #a2e0d1; --focus: #ffe4a8; --rule: #496576; --frame: #0f2736;
+      background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, sans-serif;
+    }
+    :root[data-edition="watercolor"] {
+      color-scheme: light; --page: #f3ead8; --ink: #2e382e; --muted: #575447;
+      --accent: #416455; --focus: #795441; --rule: #ab997d; --frame: #ead9bc;
+    }
     * { box-sizing: border-box; }
     body { width: min(100% - 40px, 1230px); margin: auto; }
-    a { color: #a2e0d1; text-underline-offset: .25em; }
-    a:hover { color: #fff6d3; }
-    a:focus-visible { outline: 2px solid #ffe4a8; outline-offset: 5px; }
-    header { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 24px 0 18px; border-bottom: 1px solid #35465a; }
-    header strong { color: #edf3ef; font-weight: 650; }
-    .intro { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(13rem, .8fr); align-items: end; gap: 28px; margin: 30px 0 25px; }
+    a { color: var(--accent); text-underline-offset: .25em; }
+    a:hover { color: var(--ink); }
+    a:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+    header { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 24px 0 18px; border-bottom: 1px solid var(--rule); }
+    header strong { font-weight: 650; }
+    .intro { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(13rem, .8fr); align-items: end; gap: 28px; margin: 30px 0 16px; }
     h1 { margin: 0; font: 400 clamp(3.1rem, 8.1vw, 8rem)/.9 Georgia, serif; letter-spacing: -.065em; }
-    .intro p { margin: 0 0 .12em; max-width: 34ch; color: #c2d4dc; }
-    iframe { display: block; width: 100%; height: clamp(355px, calc(100svh - 265px), 650px); border: 1px solid #496576; border-radius: 5px; background: #0f2736; }
-    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 17px 0 26px; color: #c2d4dc; font-size: .88rem; }
+    .intro p { margin: 0 0 .12em; max-width: 38ch; color: var(--muted); }
+    .editions { display: flex; flex-wrap: wrap; gap: 5px 19px; margin-bottom: 10px; font-size: .88rem; }
+    .editions a { padding: 3px 0; }
+    .editions [aria-current="page"] { color: var(--ink); font-weight: 650; }
+    iframe { display: block; width: 100%; height: clamp(355px, calc(100svh - 288px), 650px); border: 1px solid var(--rule); border-radius: 5px; background: var(--frame); }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 17px 0 26px; color: var(--muted); font-size: .88rem; }
     @media (max-width: 640px) {
       body { width: calc(100% - 28px); }
       header { padding-top: 16px; font-size: .9rem; }
@@ -38,11 +54,28 @@
       <h1 id="experiment-title">Tidal Contours</h1>
       <p>Pull the lines of an imaginary seabed. Move your pointer over the map, or touch and drag to bend the contours.</p>
     </section>
-    <iframe title="Tidal Contours interactive canvas" src="experiments/tidal-contours/index.html"></iframe>
+    <nav class="editions" aria-label="Visual style">
+      <a href="./" id="night-edition" aria-current="page">Night chart</a>
+      <a href="?style=watercolor" id="watercolor-edition">Watercolor</a>
+    </nav>
+    <iframe title="Tidal Contours interactive canvas"></iframe>
+    <noscript><p><a href="experiments/tidal-contours/index.html">Open Tidal Contours</a></p></noscript>
   </main>
   <footer>
     <span>Peng Jiang · Canvas 2D experiment</span>
-    <a href="experiments/tidal-contours/index.html">Open experiment on its own</a>
+    <a href="experiments/tidal-contours/index.html" id="standalone">Open experiment on its own</a>
   </footer>
+  <script>
+    const watercolor = document.documentElement.dataset.edition === 'watercolor';
+    const experiment = 'experiments/tidal-contours/index.html' + (watercolor ? '?style=watercolor' : '');
+    document.querySelector('iframe').src = experiment;
+    document.querySelector('#standalone').href = experiment;
+    if (watercolor) {
+      document.querySelector('#night-edition').removeAttribute('aria-current');
+      document.querySelector('#watercolor-edition').setAttribute('aria-current', 'page');
+      document.querySelector('.intro p').textContent =
+        'Draw a tide across worn paper. Move your pointer or drag to bend the contours and leave a fading wash of pigment.';
+    }
+  </script>
 </body>
 </html>
