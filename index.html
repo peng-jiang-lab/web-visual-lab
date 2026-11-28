@@ -67,7 +67,7 @@
   </footer>
   <script>
     const watercolor = document.documentElement.dataset.edition === 'watercolor';
-    const experiment = 'experiments/tidal-contours/index.html' + (watercolor ? '?style=watercolor' : '');
+    const experiment = 'experiments/tidal-contours/index.html?v=watercolor-1' + (watercolor ? '&style=watercolor' : '');
     document.querySelector('iframe').src = experiment;
     document.querySelector('#standalone').href = experiment;
     if (watercolor) {
